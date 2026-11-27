@@ -1,0 +1,83 @@
+==============================================================================
+Task 8 -- recorded script output
+Author: Arjoon Shastry
+
+  archive/scripts/task8_langchain_pipeline_offline.py
+
+The four-stage chain -- RAG retrieve, LLM translate, Prolog solve, LLM
+explain -- with every external piece stubbed so it runs on bare python3:
+  RAG        keyword overlap over 30 KB fact lines   (stands in for FAISS)
+  translate  deterministic rule-based mapping        (stands in for the LLM)
+  solve      my Task 7 backward-chaining engine      (stands in for Prolog)
+  explain    a template                              (stands in for the LLM)
+
+The real LangChain build is week8/task8_langchain_pipeline.py -- same four
+stages, same 30-fact corpus, same seven questions, but it needs an OpenAI key
+and janus-swi, so it cannot run here. That is the whole reason this twin
+exists: real output beats a hand-written trace.
+
+Seven questions. Six resolve; one is designed to break the chain.
+
+Machine: Darwin arm64, Python 3.14.6
+==============================================================================
+
+$ python3 llm_logic_nesy_simplified/archive/scripts/task8_langchain_pipeline_offline.py
+
+=== Question: Is Alex ready for Algebra 2? ===
+[1] RAG retrieved:
+      - ready_for: a student is ready for a course if a prerequisite is completed
+      - alex completed algebra1, geometry, biology
+[2] Translate -> goal: ready_for(alex, algebra2)
+[3] Solve -> True   (full proof trace available via task7_backward_chain.py)
+[4] Explain -> Yes. The engine proved ready_for(alex, algebra2) by chaining known facts.
+
+=== Question: Does Calculus AB need Algebra 1? ===
+[1] RAG retrieved:
+      - calculus_ab requires precalculus
+      - ap_physics_c requires physics and calculus_ab
+      - ap_calculus_bc requires calculus_ab
+[2] Translate -> goal: needs(calculus_ab, algebra1)
+[3] Solve -> True   (full proof trace available via task7_backward_chain.py)
+[4] Explain -> Yes. The engine proved needs(calculus_ab, algebra1) by chaining known facts.
+
+=== Question: Is Alex ready for Precalculus? ===
+[1] RAG retrieved:
+      - ready_for: a student is ready for a course if a prerequisite is completed
+      - precalculus requires algebra2
+      - dana completed algebra1, geometry, algebra2, precalculus, biology, chemistry, physics, english9, english10, american_literature
+[2] Translate -> goal: ready_for(alex, precalculus)
+[3] Solve -> False   (full proof trace available via task7_backward_chain.py)
+[4] Explain -> No. The engine could not prove ready_for(alex, precalculus) from the current facts.
+
+=== Question: Is Pikachu strong against Squirtle? ===
+[1] RAG retrieved:
+      - ready_for: a student is ready for a course if a prerequisite is completed
+[2] Translate -> FAILED: no matching predicate/courses in the KB.
+>>> CHAIN BROKE at the translation step.
+
+=== Question: Is Dana ready for AP Chemistry? ===
+[1] RAG retrieved:
+      - ready_for: a student is ready for a course if a prerequisite is completed
+      - dana completed algebra1, geometry, algebra2, precalculus, biology, chemistry, physics, english9, english10, american_literature
+      - biology, chemistry, physics, ap_biology, ap_chemistry and ap_physics_c are science courses
+[2] Translate -> goal: ready_for(dana, ap_chemistry)
+[3] Solve -> True   (full proof trace available via task7_backward_chain.py)
+[4] Explain -> Yes. The engine proved ready_for(dana, ap_chemistry) by chaining known facts.
+
+=== Question: Is Evan ready for Calculus AB? ===
+[1] RAG retrieved:
+      - ready_for: a student is ready for a course if a prerequisite is completed
+      - calculus_ab requires precalculus
+      - ap_physics_c requires physics and calculus_ab
+[2] Translate -> goal: ready_for(evan, calculus_ab)
+[3] Solve -> False   (full proof trace available via task7_backward_chain.py)
+[4] Explain -> No. The engine could not prove ready_for(evan, calculus_ab) from the current facts.
+
+=== Question: Does AP Physics C need Algebra 1? ===
+[1] RAG retrieved:
+      - biology, chemistry, physics, ap_biology, ap_chemistry and ap_physics_c are science courses
+      - ap_physics_c requires physics and calculus_ab
+      - physics requires algebra2
+[2] Translate -> goal: needs(ap_physics_c, algebra1)
+[3] Solve -> True   (full proof trace available via task7_backward_chain.py)
+[4] Explain -> Yes. The engine proved needs(ap_physics_c, algebra1) by chaining known facts.

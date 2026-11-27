@@ -1,0 +1,188 @@
+==============================================================================
+Task 5 -- recorded script output
+Author: Arjoon Shastry
+
+Four runs:
+  RUN 1  ORIGINAL DATA  week5/task5_logic_lm_crosscheck.py
+         Logic-LM's published GPT-4 translations for ProntoQA and
+         ProofWriter, scored by my Task 7 backward-chaining engine.
+  RUN 2  LYNBROOK KB    week5/task5_logic_lm_lynbrook.py  (writes inputs only)
+  RUN 3  LYNBROOK KB    Logic-LM's own pipeline on those inputs
+  RUN 4  ORIGINAL DATA  the full five-dataset reproduction
+
+Machine: Darwin arm64
+Python (my scripts):  3.14.6
+Python (Logic-LM):    3.11.14  [.venv-logiclm, patched clone]
+==============================================================================
+
+
+
+##############################################################################
+# RUN 1 -- ORIGINAL DATA: task5_logic_lm_crosscheck.py
+##############################################################################
+==============================================================================
+Task 5 — Logic-LM's datasets, solved by my Task 7 engine instead of Pyke
+==============================================================================
+
+Translations: the authors' published GPT-4 output, unchanged.
+Solver:       task7_backward_chain.py (mine, backward chaining)
+Clone:        /Users/Arjoon/Documents/Internship/Logic-LLM
+
+dataset           n   ran  Exe_Rate  Exe_Acc    paper  verdict
+------------------------------------------------------------------------------
+ProntoQA        500   500    1.0000   0.8320   0.8320   matches
+ProofWriter     600   593    0.9883   0.7960   0.7963   matches
+
+Where my engine could not answer:
+  ProntoQA: nothing -- every program ran
+  ProofWriter: 6 parse, 1 recursion
+
+
+##############################################################################
+# RUN 2 -- LYNBROOK KB, step 1 of 2: task5_logic_lm_lynbrook.py (generate)
+##############################################################################
+==============================================================================
+Task 5 — Logic-LM's own pipeline, run on the Lynbrook KB
+==============================================================================
+
+Step 1 — parsed my_kb.pl
+  22 prereq facts over 18 courses
+  24 completed facts over 5 students
+  students: alex, bella, carlos, dana, evan
+
+Step 2 — translating 9 questions into Logic-LM's Pyke dialect
+  Lynbrook_1   alex    -> chemistry              expect A
+  Lynbrook_2   alex    -> ap_biology             expect C
+  Lynbrook_3   alex    -> ap_calculus_bc         expect C
+  Lynbrook_4   bella   -> physics                expect A
+  Lynbrook_5   bella   -> ap_chemistry           expect A
+  Lynbrook_6   carlos  -> ap_cs_a                expect A
+  Lynbrook_7   dana    -> ap_physics_c           expect A
+  Lynbrook_8   dana    -> ap_english_literature  expect A
+  Lynbrook_9   evan    -> geometry               expect C
+
+  --- full logic program for Lynbrook_1 ------------------------------
+  Predicates:
+  Completed_Algebra1($x, bool) ::: Has x completed algebra1?
+  Completed_Biology($x, bool) ::: Has x completed biology?
+  Completed_Geometry($x, bool) ::: Has x completed geometry?
+  CanTake_Chemistry($x, bool) ::: Can x take chemistry?
+  Facts:
+  Completed_Algebra1(Alex, True) ::: alex completed algebra1.
+  Completed_Biology(Alex, True) ::: alex completed biology.
+  Completed_Geometry(Alex, True) ::: alex completed geometry.
+  Rules:
+  Completed_Algebra1($x, True) >>> CanTake_Chemistry($x, True) ::: chemistry requires algebra1.
+  Completed_Biology($x, True) >>> CanTake_Chemistry($x, True) ::: chemistry requires biology.
+  Query:
+  CanTake_Chemistry(Alex, True) ::: alex can take chemistry.
+
+Step 3 — writing into the Logic-LM clone at /Users/Arjoon/Documents/Internship/Logic-LLM
+  data/ProofWriter/lynbrook.json
+  outputs/logic_programs/ProofWriter_lynbrook_gpt-4.json
+
+Step 4 — now run their solver on it:
+
+  cd Logic-LLM
+  export PATH="$PWD/../.venv-logiclm/bin:$PATH"
+  python models/logic_inference.py --dataset_name ProofWriter --split lynbrook --model_name gpt-4
+  python models/evaluation.py     --dataset_name ProofWriter --split lynbrook --model_name gpt-4 --backup random
+
+
+##############################################################################
+# RUN 3 -- LYNBROOK KB, step 2 of 2: Logic-LM's own pipeline (solve + score)
+##############################################################################
+
+Loaded 9 examples from lynbrook split.
+
+100%|██████████| 9/9 [00:00<00:00, 29.89it/s]
+Error count: 0
+Scoring ProofWriter_lynbrook_gpt-4_backup-random.json (written 2026-08-31 00:41:38)
+Overall accuracy: 1.0
+Executable rate (Exe_Rate): 1.0
+Executable accuracy (Exe_Acc): 1.0
+
+RESULT: 9 questions across all 5 students, 9 correct, 0 execution errors.
+
+
+##############################################################################
+# RUN 4 -- ORIGINAL DATA: full five-dataset reproduction (Logic-LM's own code)
+##############################################################################
+
+===== ProntoQA =====
+$ python models/logic_inference.py --dataset_name ProntoQA --split dev --model_name gpt-4
+Loaded 500 examples from dev split.
+
+Error count: 0
+
+$ python models/evaluation.py --dataset_name ProntoQA --split dev --model_name gpt-4 --backup random
+Scoring ProntoQA_dev_gpt-4_backup-random.json (written 2026-08-31 00:39:52)
+Overall accuracy: 0.832
+Executable rate (Exe_Rate): 1.0
+Executable accuracy (Exe_Acc): 0.832
+
+===== ProofWriter =====
+$ python models/logic_inference.py --dataset_name ProofWriter --split dev --model_name gpt-4
+Loaded 600 examples from dev split.
+
+Error count: 6
+
+$ python models/evaluation.py --dataset_name ProofWriter --split dev --model_name gpt-4 --backup random
+Scoring ProofWriter_dev_gpt-4_backup-random.json (written 2026-08-31 00:40:17)
+Overall accuracy: 0.7916666666666666
+Executable rate (Exe_Rate): 0.99
+Executable accuracy (Exe_Acc): 0.7962962962962963
+
+===== LogicalDeduction =====
+$ python models/logic_inference.py --dataset_name LogicalDeduction --split dev --model_name gpt-4
+Loaded 299 examples from dev split.
+Error count: 0
+
+$ python models/evaluation.py --dataset_name LogicalDeduction --split dev --model_name gpt-4 --backup random
+Scoring LogicalDeduction_dev_gpt-4_backup-random.json (written 2026-08-31 00:40:17)
+Overall accuracy: 0.8762541806020067
+Executable rate (Exe_Rate): 1.0
+Executable accuracy (Exe_Acc): 0.8762541806020067
+
+===== AR-LSAT =====
+$ python models/logic_inference.py --dataset_name AR-LSAT --split dev --model_name gpt-4
+Loaded 230 examples from dev split.
+Error count: 155
+
+$ python models/evaluation.py --dataset_name AR-LSAT --split dev --model_name gpt-4 --backup random
+Scoring AR-LSAT_dev_gpt-4_backup-random.json (written 2026-08-31 00:40:52)
+Overall accuracy: 0.3391304347826087
+Executable rate (Exe_Rate): 0.32608695652173914
+Executable accuracy (Exe_Acc): 0.6
+
+===== FOLIO =====
+$ python models/logic_inference.py --dataset_name FOLIO --split dev --model_name gpt-4
+Loaded 204 examples from dev split.
+Error count: 41
+
+$ python models/evaluation.py --dataset_name FOLIO --split dev --model_name gpt-4 --backup random
+Scoring FOLIO_dev_gpt-4_backup-random.json (written 2026-08-31 00:41:10)
+Overall accuracy: 0.7107843137254902
+Executable rate (Exe_Rate): 0.7990196078431373
+Executable accuracy (Exe_Acc): 0.803680981595092
+
+SWEEP_DONE
+------------------------------------------------------------------------------
+AGAINST THE PAPER (the two deterministic columns)
+------------------------------------------------------------------------------
+dataset            mine_Rate   paper_Rate  mine_Acc    paper_Acc   match
+ProntoQA           1.0000      1.0000      0.8320      0.832       yes
+ProofWriter        0.9900      0.9900      0.7963      0.796       yes
+LogicalDeduction   1.0000      1.0000      0.8763      0.876       yes
+AR-LSAT            0.3261      0.3260      0.6000      0.600       yes
+FOLIO              0.7990      0.7990      0.8037      0.804       yes
+
+All five match the published Exe_Rate and Exe_Acc.
+
+NOTE on the 'Overall accuracy' lines: they are NOT stable. Anything the
+solver cannot execute falls back to an UNSEEDED random guess, so the overall
+moves every run. AR-LSAT has now scored 0.4304, 0.3348 and 0.3391 across
+three sweeps of identical code and data, against an expected
+0.326 x 0.600 + 0.674 x 0.200 = 0.330. Exe_Rate and Exe_Acc are
+deterministic and identical on all three, which is why they are the numbers
+the report relies on.

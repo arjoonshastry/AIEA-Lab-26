@@ -1,0 +1,160 @@
+==============================================================================
+Task 9 -- recorded script output
+Author: Arjoon Shastry
+
+  archive/scripts/task9_langgraph_pipeline_offline.py
+
+The self-refining LangGraph pipeline -- retrieve, translate, validate,
+run_prolog, judge, widen, explain -- with every external piece stubbed so it
+runs on bare python3:
+  retrieve    keyword overlap, k facts        (stands in for FAISS)
+  translate   rule-based mapper + repair      (stands in for the LLM)
+  run_prolog  my Task 7 backward-chaining engine  (stands in for SWI-Prolog)
+  judge       are the goal's atoms in the retrieved context?  (stands in for the LLM)
+
+The submitted build is week9/task9_langgraph_pipeline.py -- same seven nodes,
+same edges, same constants -- but it needs an OpenAI key and janus-swi, so it
+cannot run here. That is the whole reason this twin exists: real output beats a
+hand-written trace.
+
+The stub gets the predicate wrong on EVERY fresh draft, always the same way,
+which is how a real model at temperature=0 behaves. So the only way any question
+resolves is the repair path, and the repair path reads the error string. That is
+what the ablation at the bottom measures.
+
+Five questions. Two resolve in 2 attempts, two need the retrieval loop as
+well, and one is refused outright because the KB cannot express it.
+
+Machine: Darwin arm64, Python 3.14.6
+==============================================================================
+
+$ python3 llm_logic_nesy_simplified/archive/scripts/task9_langgraph_pipeline_offline.py
+Graph: retrieve -> translate -> validate -[valid]-> run_prolog -[ran]-> judge -[grounded]-> explain
+       bad query      -> error carried back to translate
+       ungrounded answer -> widen (k += 5) and retrieve again
+       max 6 attempts, k capped at 18
+
+=== Is Alex ready for Algebra 2? ===
+  [retrieve   ] k=3 -> 3 facts
+                  - ready_for: a student is ready for a course if a prerequisite is completed
+                  - precalculus requires algebra2
+                  - physics requires algebra2
+  [translate #1] bad_ready_for(alex, algebra2)
+  [validate   ] INVALID: unknown predicate 'bad_ready_for'. Known predicates are: ready_for, needs, prereq, completed, same_department, math, science, computer_science, english.
+  [translate #2] ready_for(alex, algebra2)   (repaired from error)
+  [validate   ] valid
+  [run_prolog ] True
+  [judge      ] NOT grounded -- missing from context: alex
+  [widen      ] retrieving 8 facts instead of 3
+  [retrieve   ] k=8 -> 8 facts
+                  - ready_for: a student is ready for a course if a prerequisite is completed
+                  - precalculus requires algebra2
+                  - physics requires algebra2
+                  - dana completed algebra1, geometry, algebra2, precalculus, biology, chemistry, physics, english9, english10, american_literature
+                  - bella completed algebra1, geometry, algebra2, biology, chemistry, english9, english10
+                  - ap_statistics requires algebra2
+                  - ap_cs_a requires computer_programming_java and algebra2
+                  - ap_chemistry requires chemistry and algebra2
+  [translate #3] bad_ready_for(alex, algebra2)
+  [validate   ] INVALID: unknown predicate 'bad_ready_for'. Known predicates are: ready_for, needs, prereq, completed, same_department, math, science, computer_science, english.
+  [translate #4] ready_for(alex, algebra2)   (repaired from error)
+  [validate   ] valid
+  [run_prolog ] True
+  [judge      ] NOT grounded -- missing from context: alex
+  [widen      ] retrieving 13 facts instead of 8
+  [retrieve   ] k=13 -> 11 facts
+                  - ready_for: a student is ready for a course if a prerequisite is completed
+                  - precalculus requires algebra2
+                  - physics requires algebra2
+                  - dana completed algebra1, geometry, algebra2, precalculus, biology, chemistry, physics, english9, english10, american_literature
+                  - bella completed algebra1, geometry, algebra2, biology, chemistry, english9, english10
+                  - ap_statistics requires algebra2
+                  - ap_cs_a requires computer_programming_java and algebra2
+                  - ap_chemistry requires chemistry and algebra2
+                  - algebra2 requires geometry
+                  - algebra1, geometry, algebra2, precalculus, calculus_ab, ap_calculus_bc and ap_statistics are math courses
+                  - alex completed algebra1, geometry, biology
+  [translate #5] bad_ready_for(alex, algebra2)
+  [validate   ] INVALID: unknown predicate 'bad_ready_for'. Known predicates are: ready_for, needs, prereq, completed, same_department, math, science, computer_science, english.
+  [translate #6] ready_for(alex, algebra2)   (repaired from error)
+  [validate   ] valid
+  [run_prolog ] True
+  [judge      ] grounded
+  [explain    ] Yes -- proved ready_for(alex, algebra2) by chaining known facts.
+  FINAL: Yes -- proved ready_for(alex, algebra2) by chaining known facts.  (attempts=6, k=13)
+
+=== Does Calculus AB need Algebra 1? ===
+  [retrieve   ] k=3 -> 3 facts
+                  - algebra1, geometry, algebra2, precalculus, calculus_ab, ap_calculus_bc and ap_statistics are math courses
+                  - calculus_ab requires precalculus
+                  - ap_physics_c requires physics and calculus_ab
+  [translate #1] bad_needs(calculus_ab, algebra1)
+  [validate   ] INVALID: unknown predicate 'bad_needs'. Known predicates are: ready_for, needs, prereq, completed, same_department, math, science, computer_science, english.
+  [translate #2] needs(calculus_ab, algebra1)   (repaired from error)
+  [validate   ] valid
+  [run_prolog ] True
+  [judge      ] grounded
+  [explain    ] Yes -- proved needs(calculus_ab, algebra1) by chaining known facts.
+  FINAL: Yes -- proved needs(calculus_ab, algebra1) by chaining known facts.  (attempts=2, k=3)
+
+=== Is Alex ready for Precalculus? ===
+  [retrieve   ] k=3 -> 3 facts
+                  - ready_for: a student is ready for a course if a prerequisite is completed
+                  - precalculus requires algebra2
+                  - dana completed algebra1, geometry, algebra2, precalculus, biology, chemistry, physics, english9, english10, american_literature
+  [translate #1] bad_ready_for(alex, precalculus)
+  [validate   ] INVALID: unknown predicate 'bad_ready_for'. Known predicates are: ready_for, needs, prereq, completed, same_department, math, science, computer_science, english.
+  [translate #2] ready_for(alex, precalculus)   (repaired from error)
+  [validate   ] valid
+  [run_prolog ] False
+  [judge      ] NOT grounded -- missing from context: alex
+  [widen      ] retrieving 8 facts instead of 3
+  [retrieve   ] k=8 -> 6 facts
+                  - ready_for: a student is ready for a course if a prerequisite is completed
+                  - precalculus requires algebra2
+                  - dana completed algebra1, geometry, algebra2, precalculus, biology, chemistry, physics, english9, english10, american_literature
+                  - calculus_ab requires precalculus
+                  - algebra1, geometry, algebra2, precalculus, calculus_ab, ap_calculus_bc and ap_statistics are math courses
+                  - alex completed algebra1, geometry, biology
+  [translate #3] bad_ready_for(alex, precalculus)
+  [validate   ] INVALID: unknown predicate 'bad_ready_for'. Known predicates are: ready_for, needs, prereq, completed, same_department, math, science, computer_science, english.
+  [translate #4] ready_for(alex, precalculus)   (repaired from error)
+  [validate   ] valid
+  [run_prolog ] False
+  [judge      ] grounded
+  [explain    ] No -- ready_for(alex, precalculus) cannot be proved from the current facts.
+  FINAL: No -- ready_for(alex, precalculus) cannot be proved from the current facts.  (attempts=4, k=8)
+
+=== Does AP Physics C need Algebra 1? ===
+  [retrieve   ] k=3 -> 3 facts
+                  - biology, chemistry, physics, ap_biology, ap_chemistry and ap_physics_c are science courses
+                  - ap_physics_c requires physics and calculus_ab
+                  - dana completed algebra1, geometry, algebra2, precalculus, biology, chemistry, physics, english9, english10, american_literature
+  [translate #1] bad_needs(ap_physics_c, algebra1)
+  [validate   ] INVALID: unknown predicate 'bad_needs'. Known predicates are: ready_for, needs, prereq, completed, same_department, math, science, computer_science, english.
+  [translate #2] needs(ap_physics_c, algebra1)   (repaired from error)
+  [validate   ] valid
+  [run_prolog ] True
+  [judge      ] grounded
+  [explain    ] Yes -- proved needs(ap_physics_c, algebra1) by chaining known facts.
+  FINAL: Yes -- proved needs(ap_physics_c, algebra1) by chaining known facts.  (attempts=2, k=3)
+
+=== Is Pikachu strong against Squirtle? ===
+  [retrieve   ] k=3 -> 1 facts
+                  - ready_for: a student is ready for a course if a prerequisite is completed
+  [translate #1] __untranslatable__()
+  [validate   ] UNTRANSLATABLE -- the KB cannot express this question
+  [explain    ] Could not translate 'Is Pikachu strong against Squirtle?' into this KB.
+  FINAL: Could not translate 'Is Pikachu strong against Squirtle?' into this KB.  (attempts=1, k=3)
+
+
+==============================================================================
+ABLATION -- same graph, run twice: error dropped vs error carried
+==============================================================================
+  question                           error dropped           error carried         
+  Is Alex ready for Algebra 2?       gave up after 6         solved in 6 (k=13)    
+  Does Calculus AB need Algebra 1?   gave up after 6         solved in 2 (k=3)     
+  Is Alex ready for Precalculus?     gave up after 6         solved in 4 (k=8)     
+  Does AP Physics C need Algebra 1?  gave up after 6         solved in 2 (k=3)     
+
+  solved: 0/4 dropping the error, 4/4 carrying it

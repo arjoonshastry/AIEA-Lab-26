@@ -35,9 +35,9 @@ response = client.chat.completions.create(
 )
 
 query = response.choices[0].message.content.strip()
-print(f"🤖 AI translated your question to: {query}")
+print(f"AI translated your question to: {query}")
 
 # Run the query in Prolog
 janus.consult("kb", knowledge_base)
 result = janus.query_once(query.rstrip('.'))
-print(f"✅ Prolog says: {result}")
+print(f"Prolog says: {result}")

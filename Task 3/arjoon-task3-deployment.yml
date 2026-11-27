@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arjoon-task3-deploy
+  labels:
+    app: arjoon-task3
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: arjoon-task3
+  template:
+    metadata:
+      labels:
+        app: arjoon-task3
+    spec:
+      containers:
+        - name: cnn-trainer
+          image: pytorch/pytorch:2.3.0-cuda12.1-cudnn8-runtime
+          command: ["sleep", "infinity"]
+          workingDir: /data
+          resources:
+            requests:
+              cpu: "4"
+              memory: "8Gi"
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "6"
+              memory: "12Gi"
+              nvidia.com/gpu: "1"
+          volumeMounts:
+            - name: data-volume
+              mountPath: /data
+      volumes:
+        - name: data-volume
+          persistentVolumeClaim:
+            claimName: arjoon-task3
