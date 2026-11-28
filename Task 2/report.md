@@ -29,7 +29,7 @@
     janus.consult("kb", "human(socrates). mortal(X) :- human(X).")
     janus.query_once("mortal(socrates)")  # -> {'truth': True}
 ```
-  - Gotcha: every Prolog fact needs a final `.` and variables must be capitalized (`X` not `x`)
+  - Every Prolog fact needs a final `.` and variables must be capitalized (`X` not `x`)
   - Fixed system prompt to `output ONLY the Prolog query, no explanation` — otherwise ChatGPT adds markdown and Prolog rejects it
 
 ## How it works
